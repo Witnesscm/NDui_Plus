@@ -18,7 +18,11 @@ local function UpdateIconTexCoord(icon)
 	if icon.isCutting then return end
 	icon.isCutting = true
 
-	local width, height = icon:GetSize()
+	local width, height = icon.__iconWidth, icon.__iconHeight
+	if not width or not height then
+		width, height = icon:GetSize()
+	end
+
 	if width ~= 0 and height ~= 0 then
 		local left, right, top, bottom = x1, x2, y1, y2 -- normal icon
 		local ratio = width / height
@@ -29,7 +33,7 @@ local function UpdateIconTexCoord(icon)
 		elseif ratio < 1 then -- thin icon
 			local offset = (1 - ratio) / 2
 			left = left + offset
-			bottom = bottom - offset
+			right = right - offset
 		end
 		icon:SetTexCoord(left, right, top, bottom)
 	end
@@ -45,16 +49,31 @@ local function ReskinWAIcon(icon)
 	hooksecurefunc(icon, "SetVertexColor", UpdateIconBgAlpha)
 end
 
+local function StyleModernIconTexCoords(icon, width, height)
+	icon.__iconWidth, icon.__iconHeight = width, height
+	UpdateIconTexCoord(icon)
+end
+
+local function IsModernDisplay(data)
+	local WeakAuras = _G.WeakAuras
+	local Display = WeakAuras and WeakAuras.Private and WeakAuras.Private.BlizzardAuraDisplay
+	if not (data and Display and Display.Enabled) then return false end
+
+	return Display.Enabled(data)
+end
+
 local function ResetBGLevel(frame)
 	frame.bg:SetFrameLevel(0)
 end
 
-local function Skin_WeakAuras(f, fType)
+local function Skin_WeakAuras(f, fType, data)
 	if fType == "icon" then
 		if not f.styled then
 			ReskinWAIcon(f.icon)
 			f.styled = true
 		end
+
+		f.icon.bg:SetShown(not IsModernDisplay(data))
 	elseif fType == "aurabar" then
 		if not f.styled then
 			f.bg = B.SetBD(f.bar, 0)
@@ -64,7 +83,7 @@ local function Skin_WeakAuras(f, fType)
 			f.styled = true
 		end
 
-		f.icon.bg:SetShown(not not f.iconVisible)
+		f.icon.bg:SetShown((not not f.iconVisible) and not IsModernDisplay(data))
 	end
 end
 
@@ -228,7 +247,7 @@ hooksecurefunc("SetItemRef", function(link)
 end)
 
 local function SkinWeakAurasOptions()
-	local frame = _G.WeakAurasOptions
+	local frame = _G.ForeverAurasOptions
 	if not frame or frame.styled then return end
 
 	B.ReskinPortraitFrame(frame)
@@ -341,6 +360,10 @@ local function SkinWeakAurasOptions()
 		P.ReskinFrame(textCodesFrame)
 	end
 
+	if frame.layoutButton then
+		frame.layoutButton:Hide()
+	end
+
 	frame.styled = true
 end
 
@@ -390,16 +413,37 @@ function S:WeakAuras()
 			C.otherSkins["WeakAuras"] = nil
 		end
 
-		if WeakAuras.Private then
-			if WeakAuras.Private.regionPrototype then
+		local Private = WeakAuras.Private
+		if Private then
+			if Private.regionPrototype then
 				local function OnPrototypeCreate(region)
 					Skin_WeakAuras(region, region.regionType)
 				end
-				local function OnPrototypeModifyFinish(_, region)
-					Skin_WeakAuras(region, region.regionType)
+				local function OnPrototypeModifyFinish(_, region, data)
+					Skin_WeakAuras(region, region.regionType, data)
 				end
-				hooksecurefunc(WeakAuras.Private.regionPrototype, "create", OnPrototypeCreate)
-				hooksecurefunc(WeakAuras.Private.regionPrototype, "modifyFinish", OnPrototypeModifyFinish)
+				hooksecurefunc(Private.regionPrototype, "create", OnPrototypeCreate)
+				hooksecurefunc(Private.regionPrototype, "modifyFinish", OnPrototypeModifyFinish)
+			end
+
+			local Display = Private.BlizzardAuraDisplay
+			if Display and Display.StyleAppearance and Display.Box and Display.Dimensions then
+				hooksecurefunc(Display, "StyleAppearance", function(native, data)
+					if data.regionType ~= "icon" and data.regionType ~= "aurabar" then return end
+
+					local box = Display.Box(native)
+					if not box.bg then
+						box.bg = B.SetBD(box, 0)
+					end
+
+					local icon = native.icon
+					local width, height = Display.Dimensions(data)
+					if data.regionType == "icon" then
+						StyleModernIconTexCoords(icon, width, height)
+					elseif data.regionType == "aurabar" and native.iconSize then
+						StyleModernIconTexCoords(icon, native.iconSize, native.iconSize)
+					end
+				end)
 			end
 		else
 			local link = format("|cff99ccff|Haddon:%s:%s|h[%s]|h|r", addonName, LINK_ID, L["Click for details"])
@@ -454,6 +498,14 @@ function S:WeakAurasOptions()
 		hooksecurefunc(LibDD, "ToggleDropDownMenu", function(_, level)
 			S:SkinDropDownMenu("L_DropDownList", level, _G.L_UIDROPDOWNMENU_MAXBUTTONS)
 		end)
+	end
+
+	local OptionsPrivate = _G.WASYNC_OPTIONS_PRIVATE
+	local Theme = OptionsPrivate and OptionsPrivate.Theme
+	if type(Theme) == "table" then
+		Theme.IsModern = function()
+			return false
+		end
 	end
 end
 
@@ -631,8 +683,8 @@ end
 
 function S:WeakAurasSnippetButton(widget)
 	B.ReskinInput(widget.renameEditBox)
-	widget.renameEditBox.bg:SetPoint("TOPLEFT", -2, 2)
-	widget.renameEditBox.bg:SetPoint("BOTTOMRIGHT", 0, -2)
+	widget.renameEditBox.__bg:SetPoint("TOPLEFT", -2, 2)
+	widget.renameEditBox.__bg:SetPoint("BOTTOMRIGHT", 0, -2)
 end
 
 function S:WeakAurasScrollArea(widget)
@@ -648,9 +700,9 @@ function S:WeakAurasTreeGroup(widget)
 	widget.treeframe:GetChildren():HideBackdrop()
 end
 
-S:RegisterSkin("WeakAuras", S.WeakAuras, true)
-S:RegisterSkin("WeakAurasOptions", S.WeakAurasOptions)
-S:RegisterSkin("WeakAurasTemplates", S.WeakAurasTemplates)
+S:RegisterSkin("ForeverAuras", S.WeakAuras, true)
+S:RegisterSkin("ForeverAurasOptions", S.WeakAurasOptions)
+S:RegisterSkin("ForeverAurasTemplates", S.WeakAurasTemplates)
 S:RegisterAceGUIWidget("WeakAurasDisplayButton")
 S:RegisterAceGUIWidget("WeakAurasNewButton")
 S:RegisterAceGUIWidget("WeakAurasPendingUpdateButton")
