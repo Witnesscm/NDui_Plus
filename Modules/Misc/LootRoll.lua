@@ -350,10 +350,74 @@ function LR:LootRoll_Start(rollID, rollTime)
 	end
 end
 
+local function GetRollBarByID(rollID)
+	for _, bar in next, LR.RollBars do
+		if bar.rollID == rollID then
+			return bar
+		end
+	end
+end
+
+local dropToRoll = {}
+
+function LR:LootRoll_GetRollID(encounterID, lootListID, itemLink)
+	if not itemLink then return end
+
+	local key = encounterID..":"..lootListID
+	if not dropToRoll[key] then
+		for _, bar in next, LR.RollBars do
+			if bar.rollID and bar.button.link == itemLink and not bar.lootListKey then
+				bar.lootListKey = key
+				dropToRoll[key] = bar.rollID
+				break
+			end
+		end
+	end
+
+	return dropToRoll[key]
+end
+
+local rollStateToType = {
+	[Enum.EncounterLootDropRollState.NeedMainSpec] = 1,
+	--[Enum.EncounterLootDropRollState.NeedOffSpec] = 1,
+	[Enum.EncounterLootDropRollState.Transmog] = 4,
+	[Enum.EncounterLootDropRollState.Greed] = 2,
+	[Enum.EncounterLootDropRollState.Pass] = 0,
+}
+
+function LR:LootRoll_UpdateDrops(encounterID, lootListID)
+	local dropInfo = C_LootHistory.GetSortedInfoForDrop(encounterID, lootListID)
+	if not dropInfo then
+		return
+	end
+
+	local rollID = LR:LootRoll_GetRollID(encounterID, lootListID, dropInfo.itemHyperlink)
+	if rollID then
+		cachedRolls[rollID] = {}
+		if not dropInfo.allPassed then
+			for _, roll in ipairs(dropInfo.rollInfos) do
+				local rollType = rollStateToType[roll.state]
+				if rollType then
+					cachedRolls[rollID][rollType] =  cachedRolls[rollID][rollType] or {}
+					tinsert(cachedRolls[rollID][rollType], {roll.playerName, roll.playerClass })
+				end
+			end
+		end
+
+		local bar = GetRollBarByID(rollID)
+		if bar then
+			for rollType in pairs(cachedRolls[rollID]) do
+				bar[rolltypes[rollType]].text:SetText(#cachedRolls[rollID][rollType])
+			end
+		end
+	end
+end
+
 function LR:LootRoll_Cancel(_, rollID)
 	if self.rollID == rollID then
 		self.rollID = nil
 		self.time = nil
+		self.lootListKey = nil
 
 		if cachedRolls[rollID] then wipe(cachedRolls[rollID]) end
 	end
@@ -367,6 +431,7 @@ function LR:OnLogin()
 	B.Mover(parentFrame, L["teksLoot LootRoll"], "teksLoot", {"TOP", UIParent, 0, -200})
 	fontSize = LR.db["Height"] / 2
 
+	B:RegisterEvent("LOOT_HISTORY_UPDATE_DROP", self.LootRoll_UpdateDrops)
 	B:RegisterEvent("START_LOOT_ROLL", self.LootRoll_Start)
 
 	GameEvent.UnregisterInternalEvent("START_LOOT_ROLL")
@@ -401,9 +466,9 @@ function LR:LootRollTest()
 	if testFrame.disenchant then testFrame.disenchant:SetScript("OnClick", OnClick_Hide) end
 	testFrame.pass:SetScript("OnClick", OnClick_Hide)
 
-	local itemID = 19019
+	local itemID = 1728
 	local bop = 1
-	local canTransmog = true
+	local canTransmog = false
 	local item = Item:CreateFromItemID(itemID)
 	item:ContinueOnItemLoad(function()
 		local name, link, quality, itemLevel, _, _, _, _, _, icon = C_Item.GetItemInfo(itemID)
