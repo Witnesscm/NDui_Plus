@@ -35,6 +35,7 @@ function S:InboxMailBag()
 		bu:SetPushedTexture(0)
 		bu:GetHighlightTexture():SetColorTexture(1, 1, 1, .25)
 		bu.bg = B.ReskinIcon(bu.icon)
+		bu.icon.SetTexCoord = B.Dummy
 		B.ReskinIconBorder(bu.qualityOverlay)
 		bu.Count:ClearAllPoints()
 		bu.Count:SetPoint("BOTTOMRIGHT", -1, 2)
