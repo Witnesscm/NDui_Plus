@@ -8,9 +8,26 @@ local strfind = string.find
 ----------------------------
 local GetContainerNumSlots = GetContainerNumSlots or C_Container.GetContainerNumSlots
 
-local BAGS = {0, 1, 2, 3, 4}
-local BANKS = {-1, 5, 6, 7, 8, 9, 10, 11}
-local KEYS = {-2}
+local BAGS = {
+	Enum.BagIndex.Backpack,
+	Enum.BagIndex.Bag_1,
+	Enum.BagIndex.Bag_2,
+	Enum.BagIndex.Bag_3,
+	Enum.BagIndex.Bag_4,
+	Enum.BagIndex.ReagentBag
+}
+local BANKS = {
+	Enum.BagIndex.CharacterBankTab_1,
+	Enum.BagIndex.CharacterBankTab_2,
+	Enum.BagIndex.CharacterBankTab_3,
+	Enum.BagIndex.CharacterBankTab_4,
+	Enum.BagIndex.CharacterBankTab_5,
+	Enum.BagIndex.CharacterBankTab_6,
+	Enum.BagIndex.CharacterBankTab_7,
+	Enum.BagIndex.CharacterBankTab_8,
+	Enum.BagIndex.CharacterBankTab_9
+}
+local KEYS = {Enum.BagIndex.Keyring}
 local PlayerDB
 local Owner, Owners
 local bagFrame, bankFrame, keyringFrame, SelectorDropMenu
@@ -118,7 +135,7 @@ local function SaveBag(bag)
 end
 
 local function UpdateBag(_, bag)
-	if bag <= NUM_BAG_SLOTS then
+	if bag <= NUM_TOTAL_EQUIPPED_BAG_SLOTS then
 		SaveBag(bag)
 	end
 end
@@ -276,7 +293,6 @@ local function CreateItemButton(bag, slot)
 
 	P.SetupBackdrop(button)
 	B.CreateBD(button, .3)
-	button:SetBackdropColor(.3, .3, .3, .3)
 
 	button:SetScript("OnEnter", ItemButton_OnEnter)
 	button:SetScript("OnLeave", B.HideTooltip)
@@ -292,7 +308,13 @@ local function CreateItemButton(bag, slot)
 end
 
 local function GetItemButton(bag, slot)
-	return ItemButtons[bag][slot] or CreateItemButton(bag, slot)
+	local button = ItemButtons[bag][slot] or CreateItemButton(bag, slot)
+	if C.db["Bags"]["SpecialBagsColor"] and bag == Enum.BagIndex.ReagentBag then
+		button:SetBackdropColor(.2, .8, .2, .25)
+	else
+		button:SetBackdropColor(.3, .3, .3, .3)
+	end
+	return button
 end
 
 local function getMoneyString(money)
