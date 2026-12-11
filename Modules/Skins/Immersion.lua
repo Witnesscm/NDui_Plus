@@ -27,6 +27,7 @@ local function reskinItemButton(self)
 		self.Mask:Hide()
 		self.NameFrame:Hide()
 		self.bg = B.ReskinIcon(self.Icon)
+		self.Icon.SetTexCoord = B.Dummy
 		self.textBg = B.CreateBDFrame(self, .25)
 		self.textBg:ClearAllPoints()
 		self.textBg:SetPoint("TOPLEFT", self.bg, "TOPRIGHT", 2, 0)
@@ -48,6 +49,7 @@ local function handleSpellReward(self)
 		local icon = self.Icon
 		local nameFrame = self.NameFrame
 		B.ReskinIcon(icon)
+		icon.SetTexCoord = B.Dummy
 		nameFrame:Hide()
 		self.textBg = B.CreateBDFrame(nameFrame, .25)
 		self.textBg:SetPoint("TOPLEFT", icon, "TOPRIGHT", 2, C.mult)
@@ -174,6 +176,7 @@ function S:Immersion()
 			B.StripTextures(titleFrame, 0)
 			icon:SetAlpha(1)
 			B.ReskinIcon(icon)
+			icon.SetTexCoord = B.Dummy
 			titleFrame.textBg = B.CreateBDFrame(titleFrame, .25)
 			titleFrame.textBg:SetPoint("TOPLEFT", icon, "TOPRIGHT", 2, C.mult)
 			titleFrame.textBg:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 216, -C.mult)
@@ -223,6 +226,7 @@ function S:Immersion()
 				bg:SetPoint("BOTTOMRIGHT", 6, 0)
 				tooltip.Icon.Border:SetAlpha(0)
 				B.ReskinIcon(tooltip.Icon.Texture)
+				tooltip.Icon.Texture.SetTexCoord = B.Dummy
 				tooltip.Hilite:SetOutside(bg, 2, 2)
 				tooltip.styled = true
 			end
