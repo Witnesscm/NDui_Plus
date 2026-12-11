@@ -35,7 +35,7 @@ function S:ExtVendor_SkinButton(i)
 	for j = 1, 3 do
 		local currency = _G["MerchantItem"..i.."AltCurrencyFrameItem"..j]
 		local texture = _G["MerchantItem"..i.."AltCurrencyFrameItem"..j.."Texture"]
-		currency:SetPoint("BOTTOMLEFT", item.ItemButton, "BOTTOMRIGHT", 3, 0)
+		currency:SetPoint("BOTTOMLEFT", button, "BOTTOMRIGHT", 3, 0)
 		B.ReskinIcon(texture)
 	end
 end
