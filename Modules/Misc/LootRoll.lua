@@ -29,7 +29,6 @@ local TRANSMOGRIFICATION = TRANSMOGRIFICATION
 local enableDisenchant = false
 
 local cachedRolls = {}
-local cachedIndex = {}
 LR.RollBars = {}
 
 local fontSize = 14
@@ -288,10 +287,6 @@ function LR:LootRoll_Start(rollID, rollTime)
 		end
 
 		return
-	end
-
-	if LR.EncounterID and not cachedIndex[LR.EncounterID] then
-		cachedIndex[LR.EncounterID] = rollID
 	end
 
 	local link = GetLootRollItemLink(rollID)
