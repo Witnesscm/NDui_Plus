@@ -41,6 +41,7 @@
 	<Script file="ThreatClassic2.lua"/>
 	<Script file="TradeLog.lua"/>
 	<Script file="WeakAuras.lua"/>
+	<Script file="WhatsTraining.lua"/>
 	<Script file="WhisperPop.lua"/>
 	<Script file="WIM.lua"/>
 	<Script file="WowLua.lua"/>

@@ -135,6 +135,7 @@ P.DefaultSettings = {
 		tdAuction = true,
 		tdInspect = true,
 		WeakAurasOptions = true,
+		WhatsTraining = true,
 		WhisperPop = true,
 		WIM = true,
 		HideToggle = false,

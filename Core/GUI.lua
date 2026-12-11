@@ -252,6 +252,7 @@ local AddonSkins = {
 	{"tdInspect", "tdInspect"},
 	{"ClassicThreatMeter", "ThreatClassic2"},
 	{"WeakAurasOptions", "WeakAurasOptions"},
+	{"WhatsTraining", "WhatsTraining"},
 	{"WhisperPop", "WhisperPop"},
 	{"WIM", "WIM"}
 }
