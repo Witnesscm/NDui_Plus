@@ -23,9 +23,9 @@ function S:ExtVendor_SkinButton(i)
 	hl:SetInside()
 
 	icon:SetInside()
-	B:ResetTexCoord(icon)
 	button.bg = B.ReskinIcon(icon)
 	B.ReskinIconBorder(button.IconBorder)
+	B.LockTexCoords(button)
 	button.IconOverlay:SetInside()
 	button.IconOverlay2:SetInside()
 
