@@ -87,7 +87,7 @@ end
 
 local styled
 local function ReskinMJEnhanced()
-	if CollectionsJournal.selectedTab == COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS and not styled then
+	if CollectionsJournal_GetTab(CollectionsJournal) == COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS and not styled then
 		P.WaitFor(function()
 			return _G.MJEStatisticsHelpToolTip and _G.MJEDisplayHelpToolTip
 		end, function()
