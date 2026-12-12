@@ -110,14 +110,19 @@ function S:Krowi_WorldMapButtons()
 end
 
 function S:BuyEmAll()
-	B.StripTextures(_G.BuyEmAllFrame)
-	B.SetBD(_G.BuyEmAllFrame, nil, 10, -10, -10, 10)
-	B.Reskin(_G.BuyEmAllOkayButton)
-	B.Reskin(_G.BuyEmAllCancelButton)
-	B.Reskin(_G.BuyEmAllStackButton)
-	B.Reskin(_G.BuyEmAllMaxButton)
+	local frame = _G.BuyEmAllFrame
+	if not frame then return end
 
-	B.CreateMF(_G.BuyEmAllFrame)
+	B.StripTextures(frame)
+	B.SetBD(frame, nil, 10, -10, -10, 10)
+	S:Proxy("ReskinArrow", frame.LeftButton, "left")
+	S:Proxy("ReskinArrow", frame.RightButton, "right")
+	S:Proxy("Reskin", frame.OkayButton)
+	S:Proxy("Reskin", frame.CancelButton)
+	S:Proxy("Reskin", frame.StackButton)
+	S:Proxy("Reskin", frame.MaxButton)
+
+	B.CreateMF(frame)
 end
 
 function S:OmniCD_HandleIcon(barFrame, iconIndex)
