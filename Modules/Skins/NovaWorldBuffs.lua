@@ -87,8 +87,18 @@ local function reskinMarkers(tbl)
 end
 
 function S:NovaWorldBuffs()
-	local NWB = LibStub("AceAddon-3.0"):GetAddon("NovaWorldBuffs")
-	if not NWB then return end
+	if type(_G.NWB_EnableDebugState) == "function" then
+		_G.NWB_EnableDebugState()
+		if _G.NWB then
+			_G.NWB.isDebug = nil
+		end
+	end
+
+	local NWB = _G.NWB
+	if not NWB then
+		P:Debug("Unknown NWB Addon")
+		return
+	end
 
 	for _, key in ipairs({"NWBlayerFrame", "NWBLayerMapFrame", "NWBbuffListFrame", "NWBVersionFrame", "NWBCopyFrame", "NWBTimerLogFrame", "NWBLFrame"}) do
 		local frame = _G[key]
@@ -194,27 +204,42 @@ function S:NovaWorldBuffs()
 	reskinMarker(_G.NWBDMFContinent)
 	--reskinMarker(_G.nefWorldMapNoLayerFrame)
 
-	hooksecurefunc(NWB, "refreshWorldbuffMarkers", function()
-		if NWB.isLayered then
-			for layer in NWB:pairsByKeys(NWB.data.layers) do
+	local function reskinWorldMapMarker(mark)
+		if mark and not mark.styled then
+			reskinMarker(mark)
+			mark.styled = true
+		end
+	end
+
+	local function reskinLayerPool(pool)
+		if not pool then return end
+		for _, layerData in pairs(pool) do
+			for layerKey in pairs(layerData) do
 				for k in pairs(NWB.worldBuffMapMarkerTypes) do
-					local mark = _G[k..layer.."NWBWorldMap"]
-					if mark and not mark.styled then
-						reskinMarker(mark)
-						mark.styled = true
-					end
-				end
-			end
-		else
-			for k in pairs(NWB.worldBuffMapMarkerTypes) do
-				local mark = _G[k.."NWBWorldMap"]
-				if mark and not mark.styled then
-					reskinMarker(mark)
-					mark.styled = true
+					reskinWorldMapMarker(_G[k..layerKey.."NWBWorldMap"])
 				end
 			end
 		end
-	end)
+	end
+
+	local function reskinAllWorldMapMarkers()
+		if not NWB.data or not NWB.worldBuffMapMarkerTypes then return end
+
+		for k in pairs(NWB.worldBuffMapMarkerTypes) do
+			reskinWorldMapMarker(_G[k.."NWBWorldMap"])
+		end
+		reskinLayerPool(NWB.data.layers)
+		reskinLayerPool(NWB.data.layersDisabled)
+	end
+
+	if NWB.createWorldbuffMarker then
+		hooksecurefunc(NWB, "createWorldbuffMarker", function(_, markType, _, layerKey)
+			reskinWorldMapMarker(_G[markType .. (layerKey or "") .. "NWBWorldMap"])
+		end)
+	end
+
+	hooksecurefunc(NWB, "refreshWorldbuffMarkers", reskinAllWorldMapMarkers)
+	reskinAllWorldMapMarkers()
 
 	hooksecurefunc(NWB, "createDisableLayerButton", function(_, count)
 		local button = _G["NWBDisableLayerButton" .. count]
@@ -257,14 +282,33 @@ function S:NovaWorldBuffs()
 		reskinMarker(_G["towersNWBTerokkarMap"], true)
 	end
 
-	local function reskinNWBTerokkarMaps()
-		for layer in NWB:pairsByKeys(NWB.data.layers) do
-			local frame = _G["towers" .. layer .. "NWBTerokkarMap"]
-			if frame and not frame.styled then
-				reskinMarker(frame, true)
-				frame.styled = true
+	local function reskinTerokkarMarker(frame)
+		if frame and not frame.styled then
+			reskinMarker(frame, true)
+			frame.styled = true
+		end
+	end
+
+	if NWB.createTerokkarMarker then
+		hooksecurefunc(NWB, "createTerokkarMarker", function(_, markType, _, layerKey)
+			reskinTerokkarMarker(_G[markType .. (layerKey or "") .. "NWBTerokkarMap"])
+		end)
+	end
+
+	local function reskinTerokkarPool(pool)
+		if not pool then return end
+		for _, layerData in pairs(pool) do
+			for layerKey in pairs(layerData) do
+				reskinTerokkarMarker(_G["towers" .. layerKey .. "NWBTerokkarMap"])
 			end
 		end
+	end
+
+	local function reskinNWBTerokkarMaps()
+		if not NWB.data then return end
+
+		reskinTerokkarPool(NWB.data.layers)
+		reskinTerokkarPool(NWB.data.layersDisabled)
 	end
 
 	reskinNWBTerokkarMaps()
