@@ -15,8 +15,8 @@ end
 function S:AutoBar()
 	if not S.db["AutoBar"] then return end
 
-	hooksecurefunc(_G.AutoBar.Class.Button.prototype, "CreateButtonFrame", reskinButton)
-	hooksecurefunc(_G.AutoBar.Class.PopupButton.prototype, "CreateButtonFrame", reskinButton)
+	hooksecurefunc(_G.AutoBar.Class.Button, "CreateButtonFrame", reskinButton)
+	hooksecurefunc(_G.AutoBar.Class.PopupButton, "CreateButtonFrame", reskinButton)
 end
 
 S:RegisterSkin("AutoBarClassic", S.AutoBar)
